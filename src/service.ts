@@ -23,6 +23,16 @@ export function sessionKey(ctx: FeatureInvocationContext) {
   if (!key) throw new Error("Open Collab in a session first.");
   return key;
 }
+const anchorQuoteLimit = 4000;
+
+function acceptedAnchor(after: string) {
+  const tooLong = after.length > anchorQuoteLimit;
+  return {
+    quote: tooLong ? after.slice(0, anchorQuoteLimit) : after,
+    orphaned: tooLong || !after.trim(),
+  };
+}
+
 function human(ctx: FeatureInvocationContext) {
   if (
     ctx.source !== "session-action" ||
@@ -309,8 +319,10 @@ export function createHandlers(
           if (input.accept) {
             doc.markdown = applyProposal(doc.markdown, p);
             for (const c of doc.comments) {
-              if (c.anchor.quote === p.before)
-                c.anchor = { ...c.anchor, quote: p.after, orphaned: !p.after.trim() };
+              if (c.anchor.quote === p.before) {
+                const next = acceptedAnchor(p.after);
+                c.anchor = { ...c.anchor, quote: next.quote, orphaned: next.orphaned };
+              }
             }
             doc.revision++;
           }
