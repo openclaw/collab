@@ -70,6 +70,11 @@ export function makeAnchor(
     suffix: text.slice(end, end + 32),
   };
 }
+const maxSaveQuote = 4000;
+export function quoteForSave(anchor: Anchor): Anchor {
+  if (anchor.quote.length <= maxSaveQuote) return anchor;
+  return { ...anchor, quote: anchor.quote.slice(0, maxSaveQuote), orphaned: true };
+}
 export function locate(text: string, anchor: Anchor): number {
   if (!anchor.quote || anchor.orphaned) return -1;
   const hits: number[] = [];

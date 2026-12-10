@@ -16,6 +16,7 @@ import {
   CommentHighlights,
   highlights,
   makeAnchor,
+  quoteForSave,
   project,
   locate,
 } from "./anchors.js";
@@ -107,6 +108,7 @@ function setup(container: HTMLElement, context: Context) {
   const title = el("input", "collab-title");
   title.placeholder = "Untitled document";
   title.setAttribute("aria-label", "Document title");
+  title.maxLength = 4000;
   title.disabled = true;
   title.oninput = () => {
     if (!doc?.filePath) return changed();
@@ -529,7 +531,7 @@ function setup(container: HTMLElement, context: Context) {
         return {
           id: c.id,
           anchor: d
-            ? makeAnchor(editor!.state.doc, d.from, d.to, projection)
+            ? quoteForSave(makeAnchor(editor!.state.doc, d.from, d.to, projection))
             : { ...c.anchor, orphaned: true },
         };
       });
