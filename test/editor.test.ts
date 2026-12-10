@@ -7,7 +7,14 @@ import { Markdown } from "@tiptap/markdown";
 import { TableKit } from "@tiptap/extension-table";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
-import { CommentHighlights, anchorKey, highlights, makeAnchor, locate } from "../src/anchors.js";
+import {
+  CommentHighlights,
+  anchorKey,
+  highlights,
+  makeAnchor,
+  locate,
+  quoteForSave,
+} from "../src/anchors.js";
 import type { Comment } from "../src/model.js";
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 for (const key of [
@@ -110,5 +117,32 @@ test("permission refresh and comment decorations do not trigger document saves",
   assert.equal(updates, 0);
   e.commands.insertContentAt(1, "New ");
   assert.equal(updates, 1);
+  e.destroy();
+});
+test("a quote over 4000 is sent bounded and orphaned", () => {
+  const passage = "a".repeat(4000);
+  const e = new Editor({
+    extensions: [StarterKit, Markdown, CommentHighlights],
+    content: passage,
+    contentType: "markdown",
+  });
+  const anchor = makeAnchor(e.state.doc, 1, 4001);
+  const comment = {
+    id: "c",
+    anchor,
+    body: "Edit",
+    replies: [],
+    resolved: false,
+    createdAt: "",
+  } satisfies Comment;
+  e.view.dispatch(e.state.tr.setMeta(anchorKey, highlights(e.state.doc, [comment])));
+  e.commands.insertContentAt(2, "zz");
+  const live = anchorKey.getState(e.state)!.find()[0];
+  const grown = makeAnchor(e.state.doc, live.from, live.to);
+  assert.ok(grown.quote.length > 4000);
+  const sent = quoteForSave(grown);
+  assert.equal(sent.orphaned, true);
+  assert.equal(sent.quote.length, 4000);
+  assert.equal(sent.quote, grown.quote.slice(0, 4000));
   e.destroy();
 });
